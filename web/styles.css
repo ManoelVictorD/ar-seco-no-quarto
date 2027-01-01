@@ -104,6 +104,7 @@ button {
 button:hover { background: var(--ceu-claro); }
 button:active { transform: translateY(1px); }
 button.secundario { background: #fff; color: var(--ceu); }
+button.secundario:hover { background: #dceef7; color: var(--ceu); }
 button[aria-pressed="true"] { background: var(--ocre); border-color: var(--ocre); }
 button:disabled { opacity: .55; cursor: not-allowed; }
 .grade-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; }
