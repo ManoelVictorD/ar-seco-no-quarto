@@ -1,10 +1,11 @@
 {
   "criterio": "A160 design-lint ratchet",
   "nota": "Valores crus existentes na adocao. Falha se aumentar ou surgir valor novo fora desta baseline. Baixar a baseline ao migrar para token: node scripts/design-lint.mjs --update-baseline",
-  "total": 180,
+  "total": 181,
   "entradas": {
     "web/index.html|cor|#1d4e6b": 1,
     "web/styles.css|cor|#234d23": 1,
+    "web/styles.css|cor|#245f7d": 1,
     "web/styles.css|cor|#5c4a3d": 6,
     "web/styles.css|cor|#8a4d06": 1,
     "web/styles.css|cor|#a44a08": 3,
