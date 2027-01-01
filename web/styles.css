@@ -8,7 +8,7 @@
   --tinta: #33261a;
   --ceu: #1d4e6b;
   --ceu-claro: #2e7fa8;
-  --ocre: #9a5a12;
+  --ocre: #7a4308;
   --critico: #8f1d1d;
   --verde: #2f6b2f;
   --linha: #c9b48c;
@@ -50,7 +50,7 @@ h1 {
 .subtitulo { font-size: 1.12rem; max-width: 38rem; }
 .sinal {
   margin-top: 1.4rem; border: 2px solid var(--ceu); border-radius: var(--raio);
-  padding: .9rem 1.1rem; background: #fff8ea;
+  padding: .9rem 1.1rem; background: #fff8ea; min-height: 8.4rem; justify-content: center;
   display: flex; flex-direction: column; gap: .2rem;
 }
 .sinal-rotulo { font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ocre); font-weight: 700; }
