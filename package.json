@@ -1,7 +1,7 @@
 {
   "description": "ESP32 com sensor de umidade e temperatura no quarto de criança, idoso ou pessoa com doença respiratória que percebe o ar seco persistente e avisa para umidificar, oferecer água e conferir quem dorme ali, com simulador sem hardware.",
   "devDependencies": {
-    "@eslint/js": "^9.39.2",
+    "@eslint/js": "^10.0.1",
     "axe-core": "^4.14.1",
     "eslint": "^9.39.1",
     "knip": "6.57.0",
