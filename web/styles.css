@@ -101,7 +101,7 @@ button {
   background: var(--ceu); color: #fff; border: 2px solid var(--ceu);
   border-radius: 999px; padding: .55rem 1.2rem;
 }
-button:hover { background: var(--ceu-claro); }
+button:hover { background: #245f7d; }
 button:active { transform: translateY(1px); }
 button.secundario { background: #fff; color: var(--ceu); }
 button.secundario:hover { background: #dceef7; color: var(--ceu); }
