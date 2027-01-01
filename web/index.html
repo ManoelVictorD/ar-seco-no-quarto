@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ar Seco no Quarto: a umidade que ninguém mede</title>
+<meta name="description" content="ESP32 com sensor de umidade e temperatura no quarto de criança, idoso ou pessoa com doença respiratória: limiar por perfil, alerta local, curva do dia e simulador sem hardware.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d4e6b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="frame-buster.js"></script>
+<script src="observabilidade-ui.js"></script>
+<link rel="stylesheet" href="styles.css">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Ar Seco no Quarto">
+<meta property="og:description" content="ESP32 com sensor de umidade e temperatura no quarto que percebe o ar seco persistente e avisa para umidificar, oferecer água e conferir quem dorme ali. Simulador completo sem hardware.">
+<meta property="og:url" content="https://manoelvictord.github.io/ar-seco-no-quarto/">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Ar Seco no Quarto", "url": "https://manoelvictord.github.io/ar-seco-no-quarto/", "description": "ESP32 com sensor de umidade e temperatura no quarto que percebe o ar seco persistente e avisa para umidificar, oferecer água e conferir quem dorme ali. Simulador completo sem hardware.", "inLanguage": "pt-BR", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}</script>
+</head>
+<body>
+<a class="pular skip-link" href="#simulador">Pular para o simulador</a>
+<header class="menu-lateral">
+  <p class="lateral-marca">Vigia do ar do quarto</p>
+  <p class="lateral-nota">O aviso cobre o interior inteiro. O quarto que seca à tarde fica aqui.</p>
+  <nav class="lateral-nav" aria-label="Seções da página">
+    <a href="#simulador">Simulador</a>
+    <a href="#curva">Curva do dia</a>
+    <a href="#resposta">Resposta</a>
+    <a href="#calibracao">Calibração</a>
+    <a href="#hardware">Aparelho</a>
+  </nav>
+</header>
+
+<div class="topo">
+  <div class="topo-texto">
+    <h1>ar seco<br>no quarto</h1>
+    <p class="subtitulo">No interior seco, a umidade do quarto cai à tarde e continua baixa à noite, sem sinal visível: o desconforto aparece como tosse, nariz sangrando e sono quebrado. Um sensor de umidade e temperatura mede hora a hora, cruza com o limiar de quem dorme ali e avisa a tempo de umidificar, oferecer água e conferir a pessoa.</p>
+    <div class="sinal estado-carregando" id="carimbo" data-estado="carregando" role="status" aria-live="polite" aria-busy="true">
+      <span class="sinal-rotulo">No quarto agora</span>
+      <span class="sinal-texto" id="sinal-texto">Carregando a vigia...</span>
+    </div>
+  </div>
+  <div class="quarto" id="quarto" data-intensidade="2" aria-hidden="true">
+    <svg class="quarto-svg" viewBox="0 0 360 250" role="img">
+      <rect x="0" y="0" width="360" height="250" class="ceu"/>
+      <circle cx="298" cy="46" r="26" class="sol"/>
+      <g class="rachaduras">
+        <path d="M30 218 l26 -12 l18 10 l30 -16"/>
+        <path d="M120 232 l24 -14 l20 8 l28 -12"/>
+        <path d="M228 220 l26 -10 l18 12 l34 -14"/>
+      </g>
+      <g class="gotas">
+        <path class="gota g1" d="M70 60 q10 16 0 24 q-10 -8 0 -24"/>
+        <path class="gota g2" d="M140 44 q10 16 0 24 q-10 -8 0 -24"/>
+        <path class="gota g3" d="M210 66 q10 16 0 24 q-10 -8 0 -24"/>
+      </g>
+      <rect x="24" y="196" width="312" height="10" class="chao"/>
+      <rect x="160" y="120" width="40" height="52" rx="6" class="sensor-caixa"/>
+      <circle cx="180" cy="140" r="9" class="sensor-ponto"/>
+      <line x1="168" y1="160" x2="192" y2="160" class="sensor-linha"/>
+    </svg>
+    <p class="numero-umidade"><span id="numero-umidade">27</span><span class="unidade">% de umidade no quarto</span></p>
+    <p class="quarto-nota">Umidade informada no simulador. As gotas somem conforme o ar seca e as horas abaixo do limiar aumentam.</p>
+  </div>
+</div>
+
+<main>
+  <section class="bloco-seco" id="simulador" aria-labelledby="titulo-simulador">
+    <div class="bloco-cabeca">
+      <span class="selo-parte" aria-hidden="true">parte 1</span>
+      <h2 id="titulo-simulador">Simulador sem hardware</h2>
+    </div>
+    <p class="nota">Tudo nesta página roda no seu navegador, com valores que você informa. Não é medição em tempo real de nenhum sensor e nenhum limiar aqui é recomendação médica: são parâmetros educativos ajustáveis por perfil, para calibrar em cada quarto.</p>
+
+    <div class="cenarios" role="group" aria-label="Cenários prontos">
+      <button type="button" data-cenario="confortavel">Ar confortável</button>
+      <button type="button" data-cenario="queda-isolada">Queda seca isolada</button>
+      <button type="button" data-cenario="seco">Ar seco se instalando</button>
+      <button type="button" data-cenario="muito-seco">Quarto muito seco</button>
+      <button type="button" data-cenario="critico">Ar crítico</button>
+      <button type="button" data-cenario="sem-leitura">Sensor sem leitura</button>
+    </div>
+
+    <form id="form-quarto" novalidate>
+      <div class="grade-form">
+        <div>
+          <label for="nome">Nome do quarto monitorado</label>
+          <input id="nome" name="nome" type="text" maxlength="60" value="Quarto da criança" autocomplete="off">
+          <label for="tipo">Quem dorme no quarto</label>
+          <select id="tipo" name="tipo">
+            <option value="quarto-crianca" selected>Quarto de criança</option>
+            <option value="quarto-idoso">Quarto de idoso</option>
+            <option value="doenca-respiratoria">Pessoa com doença respiratória</option>
+            <option value="casa-de-repouso">Casa de repouso</option>
+            <option value="escola-creche">Escola ou creche</option>
+            <option value="outro">Outro quarto da casa</option>
+          </select>
+          <label for="limiar-critico">Limiar crítico próprio, de 5% a 60% (opcional)</label>
+          <input id="limiar-critico" name="limiar-critico" type="number" min="5" max="60" step="1" placeholder="Vazio usa o padrão do perfil" autocomplete="off">
+          <label class="caixa"><input id="leitura" type="checkbox" checked> Sensor do quarto respondendo</label>
+        </div>
+        <div>
+          <label for="umidade">Umidade do quarto: <output id="umidade-saida" for="umidade">27%</output></label>
+          <input id="umidade" name="umidade" type="range" min="0" max="100" step="1" value="27">
+          <div class="escala" aria-hidden="true">
+            <span>0%</span><span id="marca-critico">crítico</span><span id="marca-seco">seco</span><span id="marca-atencao">atenção</span><span>100%</span>
+          </div>
+          <label for="horas">Horas seguidas abaixo do limiar: <output id="horas-saida" for="horas">6</output></label>
+          <input id="horas" name="horas" type="range" min="0" max="24" step="1" value="6">
+          <label for="temperatura">Temperatura do quarto: <output id="temperatura-saida" for="temperatura">34 graus</output></label>
+          <input id="temperatura" name="temperatura" type="range" min="10" max="45" step="1" value="34">
+          <p class="nota">A separação mora no cruzamento: umidade baixa por pouco tempo pode ser ar-condicionado; quarto muito seco mantém a umidade no piso por horas, justamente quando criança e idoso estão dormindo.</p>
+        </div>
+      </div>
+      <p class="erro" id="erro-form" role="alert" hidden></p>
+      <div class="acoes">
+        <button type="submit" id="adicionar">Adicionar quarto à vigia</button>
+        <button type="button" id="limpar-quartos" class="secundario">Limpar quartos</button>
+      </div>
+    </form>
+
+    <div class="resultado" aria-live="polite">
+      <p class="rotulo-estado">Estado do quarto em edição</p>
+      <p class="estado" id="estado">-</p>
+      <p id="acao">-</p>
+      <p class="margem" id="margem">-</p>
+      <div class="regua" role="img" aria-label="Umidade do quarto contra os limiares do perfil" id="regua">
+        <div class="regua-preenchida" id="regua-preenchida"></div>
+        <span class="regua-marca" id="regua-marca-critico">crítico</span>
+      </div>
+    </div>
+
+    <h3>Quartos sob a vigia</h3>
+    <p id="resumo" class="resumo">Nenhum quarto ainda.</p>
+    <ul id="lista-quartos" class="lista"></ul>
+    <p id="vazio-quartos" class="vazio">A vigia está vazia. Adicione o quarto da criança, o do idoso e o da casa de repouso para começar.</p>
+  </section>
+
+  <section class="bloco-seco" id="curva" aria-labelledby="titulo-curva">
+    <div class="bloco-cabeca">
+      <span class="selo-parte" aria-hidden="true">parte 2</span>
+      <h2 id="titulo-curva">A curva do dia seco</h2>
+    </div>
+    <p>Umidade alta de madrugada, queda à tarde e recuperação lenta à noite: é essa curva que o aparelho registra. Mova a umidade mínima da tarde e veja quantas horas o dia passa abaixo de cada limiar do perfil escolhido.</p>
+    <label for="minima-tarde">Umidade mínima da tarde: <output id="minima-saida" for="minima-tarde">24%</output></label>
+    <input id="minima-tarde" type="range" min="5" max="70" step="1" value="24">
+    <div class="curva" id="curva-barras" role="img" aria-label="Barras de umidade por hora do dia simulado"></div>
+    <p class="resultado-curva" id="resultado-curva" aria-live="polite">-</p>
+    <p class="nota">Curva de cenário declarado para simulação, não é medição nem previsão do tempo. O aparelho de verdade registra a curva real do quarto.</p>
+  </section>
+
+  <section class="bloco-seco" id="resposta" aria-labelledby="titulo-resposta">
+    <div class="bloco-cabeca">
+      <span class="selo-parte" aria-hidden="true">parte 3</span>
+      <h2 id="titulo-resposta">Registrar a resposta ao ar seco</h2>
+    </div>
+    <p>O dia secou? Registre o que foi feito, a umidade mínima e quantas horas ficaram abaixo do limiar. Conferir quem dorme no quarto é obrigatório: ar seco repetido cobra do nariz, da garganta e do sono.</p>
+    <form id="form-resposta" novalidate>
+      <div class="grade-form">
+        <div>
+          <label for="resp-quarto">Quarto monitorado</label>
+          <select id="resp-quarto"></select>
+          <label for="resp-minima">Umidade mínima do dia, em %</label>
+          <input id="resp-minima" name="resp-minima" type="number" min="0" max="100" step="1" value="24">
+          <label for="resp-horas">Horas abaixo do limiar</label>
+          <input id="resp-horas" name="resp-horas" type="number" min="0" max="600" step="1" value="6">
+        </div>
+        <fieldset>
+          <legend>O que foi feito</legend>
+          <label class="caixa"><input type="checkbox" name="acao-resp" value="ligou-umidificador" checked> Ligou o umidificador com água limpa</label>
+          <label class="caixa"><input type="checkbox" name="acao-resp" value="ofereceu-agua"> Ofereceu água para beber</label>
+          <label class="caixa"><input type="checkbox" name="acao-resp" value="toalha-molhada"> Molhou toalha ou bacia no quarto</label>
+          <label class="caixa"><input type="checkbox" name="acao-resp" value="conferiu-quem-dorme"> Conferiu quem dorme no quarto</label>
+        </fieldset>
+      </div>
+      <p class="erro" id="erro-resp" role="alert" hidden></p>
+      <p class="sucesso" id="sucesso-resp" role="status" hidden></p>
+      <button type="submit">Registrar resposta</button>
+    </form>
+    <h3>Histórico de dias secos e respostas</h3>
+    <ul id="lista-respostas" class="lista"></ul>
+    <p id="vazio-resp" class="vazio">Nenhum dia seco registrado ainda neste navegador. O primeiro entra depois da primeira tarde seca vigiada.</p>
+    <div class="acoes">
+      <button type="button" id="exportar-csv" class="secundario">Exportar CSV</button>
+      <button type="button" id="exportar-json" class="secundario">Exportar JSON</button>
+      <button type="button" id="exportar-txt" class="secundario">Exportar relatório em texto</button>
+      <button type="button" id="limpar-historico" class="secundario">Apagar histórico</button>
+    </div>
+  </section>
+
+  <section class="bloco-seco" id="calibracao" aria-labelledby="titulo-calibracao">
+    <div class="bloco-cabeca">
+      <span class="selo-parte" aria-hidden="true">parte 4</span>
+      <h2 id="titulo-calibracao">Calibração do sensor</h2>
+    </div>
+    <p>O sensor analógico de umidade entrega tensão lida no ADC de 12 bits: na ligação documentada, 300 é o piso de 0% e 3300 é o teto de 100%, com banda íntegra entre eles. Fora da banda é curto, cabo rompido ou sensor desconectado: sem leitura, nunca ar confortável. A temperatura vem de termistor com calibração de dois pontos medida na bancada.</p>
+    <div class="grade-form">
+      <div>
+        <label for="leitura-adc">Sensor de umidade no ADC: <output id="leitura-saida" for="leitura-adc">1100</output></label>
+        <input id="leitura-adc" type="range" min="0" max="4095" step="10" value="1100">
+        <p class="resultado-calibracao" id="resultado-supervisao" aria-live="polite">-</p>
+      </div>
+      <div>
+        <label for="temp-adc">Termistor no ADC: <output id="temp-saida" for="temp-adc">2400</output></label>
+        <input id="temp-adc" type="range" min="0" max="4095" step="10" value="2400">
+        <label for="adc-20">ADC medido a 20 graus</label>
+        <input id="adc-20" type="number" min="0" max="4095" step="10" value="1800">
+        <label for="adc-35">ADC medido a 35 graus</label>
+        <input id="adc-35" type="number" min="0" max="4095" step="10" value="2600">
+        <p class="resultado-calibracao" id="resultado-calibracao" aria-live="polite">-</p>
+        <p class="nota">Confira a calibração contra um higrômetro conhecido antes de confiar no alerta. Sensor digital DHT22 ou SHT31 é alternativa documentada na ligação, com a mesma regra de limiar.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco-seco contexto" aria-labelledby="titulo-contexto">
+    <div class="bloco-cabeca">
+      <span class="selo-parte" aria-hidden="true">parte 5</span>
+      <h2 id="titulo-contexto">Por que agora: o aviso de baixa umidade</h2>
+    </div>
+    <div id="contexto-inmet"></div>
+    <div id="contexto-alerta"></div>
+  </section>
+
+  <section class="bloco-seco" id="hardware" aria-labelledby="titulo-hardware">
+    <div class="bloco-cabeca">
+      <span class="selo-parte" aria-hidden="true">parte 6</span>
+      <h2 id="titulo-hardware">O aparelho de verdade</h2>
+    </div>
+    <div class="grade-form">
+      <div>
+        <h3>Materiais</h3>
+        <ul class="materiais">
+          <li>Placa ESP32 (devkit) com fonte USB de 5 V</li>
+          <li>Sensor analógico de umidade relativa, ou DHT22/SHT31 digital</li>
+          <li>Termistor para temperatura do quarto, com resistor divisor</li>
+          <li>Três LEDs (verde, amarelo, vermelho) com resistores de 220 ohm</li>
+          <li>Buzzer ativo de 5 V e botão de reconhecimento</li>
+          <li>Caixa ventilada para a placa, longe do umidificador e da janela</li>
+        </ul>
+        <p class="nota">Sem preço aqui de propósito: preço muda por loja e cidade. Confira antes de comprar e nunca pague por lista de materiais.</p>
+      </div>
+      <div>
+        <h3>Ligação</h3>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de ligação com rolagem horizontal">
+        <table>
+          <thead><tr><th>Peça</th><th>Pino do ESP32</th></tr></thead>
+          <tbody>
+            <tr><td>Sensor de umidade analógico (sinal)</td><td>GPIO 35</td></tr>
+            <tr><td>Termistor (sinal)</td><td>GPIO 34</td></tr>
+            <tr><td>Botão de reconhecimento</td><td>GPIO 26</td></tr>
+            <tr><td>LED verde / amarelo / vermelho</td><td>GPIO 25 / 33 / 32</td></tr>
+            <tr><td>Buzzer</td><td>GPIO 14</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>Segurar o botão reconhece o alerta e silencia o buzzer por um tempo, sem apagar o registro da menor umidade. Com Wi-Fi configurado, a página local mostra estado, umidade e menor umidade registrada, e aceita reconhecer e silenciar com token, para o aviso chegar ao celular na rede de casa. Sem configuração, funciona offline, sem nenhuma senha padrão. Sem bancada HIL física nesta entrega: lógica provada em teste e simulador, roteiro de bancada documentado.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Ar Seco no Quarto é projeto aberto (MIT) de Manoel Victor Duarte. Não substitui o aviso oficial do INMET, a Defesa Civil nem orientação de saúde, e limiar de umidade não é garantia de conforto: calibre no seu quarto.</p>
+  <p><a href="https://github.com/ManoelVictorD/ar-seco-no-quarto">Código, firmware e documentação no GitHub</a></p>
+</footer>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
